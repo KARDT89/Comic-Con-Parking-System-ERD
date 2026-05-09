@@ -1,0 +1,92 @@
+// Eraser ERD — Comic-Con India Parking System
+
+// ─── Entities ───────────────────────────────────────────
+
+VehicleCategory [icon: tag] {
+  category_id UUID PK
+  category_name string // 'bike', 'car', 'SUV', 'cab', 'EV'
+  description string
+}
+
+Vehicle [icon: truck] {
+  vehicle_id UUID PK
+  license_plate string
+  owner_name string
+  owner_phone string
+  category_id UUID FK
+  is_ev boolean
+}
+
+AccessCategory [icon: shield] {
+  access_id UUID PK
+  access_name string // 'general', 'cosplayer', 'exhibitor', 'creator', 'VIP', 'staff', 'EV_charging'
+  description string
+  requires_approval boolean
+}
+
+ParkingZone [icon: map] {
+  zone_id UUID PK
+  zone_name string // e.g. 'Zone A', 'Zone B'
+  zone_level string // e.g. 'Ground', 'L1', 'L2'
+  total_spots int
+  description string
+}
+
+ParkingSpot [icon: map-pin] {
+  spot_id UUID PK
+  zone_id UUID FK
+  spot_number string // e.g. 'A-101'
+  spot_category_id UUID FK // which access category this spot belongs to
+  compatible_vehicle_category_id UUID FK // vehicle type this spot supports
+  is_ev_charging boolean
+  is_available boolean
+}
+
+ParkingSession [icon: clock] {
+  session_id UUID PK
+  vehicle_id UUID FK
+  spot_id UUID FK
+  ticket_id UUID FK
+  entry_time timestamp
+  exit_time timestamp
+  duration_minutes int
+  session_status enum // 'active', 'completed', 'cancelled'
+}
+
+ParkingTicket [icon: file-text] {
+  ticket_id UUID PK
+  ticket_number string
+  vehicle_id UUID FK
+  access_id UUID FK
+  issued_at timestamp
+  event_day date
+  is_pre_booked boolean
+}
+
+Payment [icon: credit-card] {
+  payment_id UUID PK
+  session_id UUID FK
+  amount decimal
+  payment_method enum // 'UPI', 'cash', 'card', 'FASTag'
+  payment_status enum // 'pending', 'paid', 'waived', 'failed'
+  transaction_id string
+  paid_at timestamp
+}
+
+// ─── Relationships ───────────────────────────────────────
+
+VehicleCategory.category_id < Vehicle.category_id
+
+Vehicle.vehicle_id < ParkingSession.vehicle_id
+Vehicle.vehicle_id < ParkingTicket.vehicle_id
+
+ParkingZone.zone_id < ParkingSpot.zone_id
+AccessCategory.access_id < ParkingSpot.spot_category_id
+VehicleCategory.category_id < ParkingSpot.compatible_vehicle_category_id
+
+ParkingTicket.ticket_id < ParkingSession.ticket_id
+AccessCategory.access_id < ParkingTicket.access_id
+
+ParkingSpot.spot_id < ParkingSession.spot_id
+
+ParkingSession.session_id < Payment.session_id
